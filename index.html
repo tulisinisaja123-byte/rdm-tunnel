@@ -7,6 +7,8 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
+  <meta name="theme-color" content="#15803d">
+  <link rel="manifest" href="manifest.json">
   <title>Portal Rapor Digital Madrasah (RDM)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -85,15 +87,37 @@
       color: #64748b;
       word-break: break-all;
     }
+    .actions-row {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
     .refresh-link {
       display: inline-block;
-      margin-top: 14px;
       font-size: 12px;
       color: #15803d;
       text-decoration: underline;
       cursor: pointer;
       background: none;
       border: none;
+    }
+    .install-link {
+      display: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+      background: #15803d;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .install-link:hover {
+      background: #166534;
     }
   </style>
 </head>
@@ -113,11 +137,43 @@
     </div>
 
     <div class="url-box" id="target-url">Menghubungkan ke server pusat...</div>
-    <button class="refresh-link" type="button" onclick="muatUrlTerbaru()">Segarkan Status</button>
+
+    <div class="actions-row">
+      <button class="refresh-link" type="button" onclick="muatUrlTerbaru()">Segarkan Status</button>
+      <button class="install-link" id="btn-install" type="button" onclick="instalAplikasi()">Instal Aplikasi</button>
+    </div>
   </div>
 
   <script>
     const BASE_GAS_URL = "https://script.google.com/macros/s/AKfycbwUEO4llWwFBEikNNYUtGnqREWdrfhZJwww-sAqgKU2hbIuMEEv8KKJwuCnECCHFzwfYw/exec";
+
+    let deferredPrompt = null;
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const installBtn = document.getElementById("btn-install");
+      if (installBtn) {
+        installBtn.style.display = "inline-block";
+      }
+    });
+
+    async function instalAplikasi() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      const installBtn = document.getElementById("btn-install");
+      if (installBtn) {
+        installBtn.style.display = "none";
+      }
+    }
 
     function tampilkanTutup(pesanDetail, labelUrl) {
       const card = document.getElementById("main-card");
