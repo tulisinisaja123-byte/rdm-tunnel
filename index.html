@@ -135,7 +135,7 @@
       desc.textContent = "Layanan RDM saat ini tidak dapat diakses.";
       notice.innerHTML = "<strong>Server Sedang Ditutup</strong><br>" + pesanDetail;
       notice.style.display = "block";
-      box.textContent = labelUrl || "Tidak ada server aktif";
+      box.textContent = labelUrl || "Server sedang ditutup";
 
       badge.textContent = "Server Ditutup";
       badge.style.background = "#fee2e2";
@@ -164,23 +164,6 @@
       badge.style.color = "#166534";
     }
 
-    async function cekTunnelHidup(url) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3500);
-      try {
-        await fetch(url + "?ping=" + Date.now(), {
-          mode: "no-cors",
-          cache: "no-store",
-          signal: controller.signal
-        });
-        clearTimeout(timer);
-        return true;
-      } catch (e) {
-        clearTimeout(timer);
-        return false;
-      }
-    }
-
     async function muatUrlTerbaru() {
       const btn = document.getElementById("btn-rdm");
       const box = document.getElementById("target-url");
@@ -196,9 +179,20 @@
       box.textContent = "Menghubungkan ke server pusat...";
 
       const urlAntiCache = BASE_GAS_URL + "?mode=json&nocache=" + Date.now() + "_" + Math.random().toString(36).slice(2);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
 
       try {
-        const res = await fetch(urlAntiCache, { cache: "no-store" });
+        const res = await fetch(urlAntiCache, {
+          cache: "no-store",
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+
+        if (!res.ok) {
+          throw new Error("HTTP " + res.status);
+        }
+
         const data = await res.json();
 
         if (!data.ok || !data.url) {
@@ -211,25 +205,10 @@
 
         tampilkanAktif(data.url);
       } catch (err) {
+        clearTimeout(timer);
         tampilkanTutup(
-          "Tidak dapat menghubungi layanan status atau server sedang ditutup. Silakan hubungi operator atau periksa koneksi internet Anda.",
-          "Koneksi terputus"
-        );
-      }
-
-        const hidup = await cekTunnelHidup(data.url);
-        if (hidup) {
-          tampilkanAktif(data.url);
-        } else {
-          tampilkanTutup(
-            "Tunnel RDM sudah ditutup atau sedang tidak aktif. Silakan hubungi operator untuk mengaktifkan kembali server.",
-            data.url
-          );
-        }
-      } catch (err) {
-        tampilkanTutup(
-          "Tidak dapat menghubungi layanan status atau server sedang ditutup. Silakan hubungi operator atau periksa koneksi internet Anda.",
-          "Koneksi terputus"
+          "Server RDM sedang ditutup atau gagal terhubung ke server status. Silakan hubungi operator atau klik Segarkan Status.",
+          "Server sedang ditutup"
         );
       }
     }
