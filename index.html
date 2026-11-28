@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>Portal Rapor Digital Madrasah (RDM)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,8 +32,8 @@
     }
     .badge {
       display: inline-block;
-      background: #dcfce7;
-      color: #166534;
+      background: #fef3c7;
+      color: #92400e;
       font-size: 12px;
       font-weight: 600;
       padding: 4px 12px;
@@ -67,6 +70,16 @@
       color: #64748b;
       word-break: break-all;
     }
+    .refresh-link {
+      display: inline-block;
+      margin-top: 14px;
+      font-size: 12px;
+      color: #15803d;
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
   </style>
 </head>
 <body>
@@ -76,40 +89,66 @@
     <p>Klik tombol di bawah ini untuk masuk ke aplikasi RDM.</p>
     
     <a class="btn" id="btn-rdm" href="#" rel="noopener noreferrer" referrerpolicy="no-referrer">
-      Menunggu Tautan Aktif...
+      Memuat Tautan Terbaru...
     </a>
 
-    <div class="url-box" id="target-url">Mengambil alamat server terbaru...</div>
+    <div class="url-box" id="target-url">Menghubungkan ke server pusat...</div>
+    <button class="refresh-link" type="button" onclick="muatUrlTerbaru()">Segarkan Tautan</button>
   </div>
 
   <script>
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbwUEO4llWwFBEikNNYUtGnqREWdrfhZJwww-sAqgKU2hbIuMEEv8KKJwuCnECCHFzwfYw/exec?mode=json";
+    const BASE_GAS_URL = "https://script.google.com/macros/s/AKfycbwUEO4llWwFBEikNNYUtGnqREWdrfhZJwww-sAqgKU2hbIuMEEv8KKJwuCnECCHFzwfYw/exec";
 
-    fetch(GAS_URL)
-      .then(res => res.json())
-      .then(data => {
-        const btn = document.getElementById("btn-rdm");
-        const box = document.getElementById("target-url");
-        const badge = document.getElementById("status-badge");
+    function muatUrlTerbaru() {
+      const btn = document.getElementById("btn-rdm");
+      const box = document.getElementById("target-url");
+      const badge = document.getElementById("status-badge");
 
-        if (data.ok && data.url) {
-          btn.href = data.url;
-          btn.textContent = "Buka Aplikasi RDM";
-          btn.classList.add("aktif");
-          box.textContent = data.url;
-          badge.textContent = "Server RDM Siap";
-        } else {
-          btn.textContent = "Server Belum Aktif";
-          box.textContent = "Tunnel lokal belum dinyalakan oleh operator.";
-          badge.textContent = "Offline";
+      badge.textContent = "Memeriksa Server...";
+      badge.style.background = "#fef3c7";
+      badge.style.color = "#92400e";
+      btn.classList.remove("aktif");
+      btn.textContent = "Memuat Tautan Terbaru...";
+
+      const urlAntiCache = BASE_GAS_URL + "?mode=json&nocache=" + Date.now() + "_" + Math.random().toString(36).slice(2);
+
+      fetch(urlAntiCache, { cache: "no-store" })
+        .then(res => res.json())
+        .then(data => {
+          if (data.ok && data.url) {
+            btn.href = data.url;
+            btn.textContent = "Buka Aplikasi RDM";
+            btn.classList.add("aktif");
+            box.textContent = data.url;
+            badge.textContent = "Server RDM Siap";
+            badge.style.background = "#dcfce7";
+            badge.style.color = "#166534";
+          } else {
+            btn.textContent = "Server Belum Aktif";
+            box.textContent = "Tunnel lokal belum dinyalakan oleh operator.";
+            badge.textContent = "Offline";
+            badge.style.background = "#fee2e2";
+            badge.style.color = "#991b1b";
+          }
+        })
+        .catch(() => {
+          btn.textContent = "Gagal Memuat Tautan";
+          box.textContent = "Periksa koneksi internet Anda lalu klik Segarkan Tautan.";
+          badge.textContent = "Gangguan Koneksi";
           badge.style.background = "#fee2e2";
           badge.style.color = "#991b1b";
-        }
-      })
-      .catch(() => {
-        document.getElementById("btn-rdm").textContent = "Gagal Memuat Tautan";
-        document.getElementById("target-url").textContent = "Periksa koneksi internet Anda lalu muat ulang halaman.";
-      });
+        });
+    }
+
+    // Otomatis jalan saat halaman pertama kali dibuka
+    muatUrlTerbaru();
+
+    // Otomatis perbarui lagi jika tab dibuka kembali dari background (misal di HP)
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        muatUrlTerbaru();
+      }
+    });
   </script>
 </body>
 </html>
