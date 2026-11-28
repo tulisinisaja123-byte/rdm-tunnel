@@ -1,7 +1,7 @@
 {
   "name": "Portal Rapor Digital Madrasah (RDM)",
   "short_name": "Portal RDM",
-  "description": "Akses status dan tautan aplikasi Rapor Digital Madrasah.",
+  "description": "Akses status dan tautan aplikasi Rapor Digital Madrasah MAS Muhammadiyah Cikaramas.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,7 +9,7 @@
   "theme_color": "#15803d",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/2991/2991148.png",
+      "src": "./logo-rdm.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
