@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Portal Rapor Digital Madrasah (RDM)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f4f8;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .card {
+      background: #ffffff;
+      max-width: 440px;
+      width: 100%;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      border-top: 5px solid #15803d;
+      padding: 32px 24px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 20px; margin-bottom: 10px; color: #0f172a; }
+    p { font-size: 14px; line-height: 1.6; color: #475569; margin-bottom: 24px; }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px 20px;
+      background: #94a3b8;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 16px;
+      border-radius: 8px;
+      pointer-events: none;
+      transition: background 0.2s;
+    }
+    .btn.aktif {
+      background: #16a34a;
+      pointer-events: auto;
+    }
+    .btn.aktif:hover { background: #15803d; }
+    .url-box {
+      margin-top: 18px;
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #64748b;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge" id="status-badge">Memeriksa Server...</div>
+    <h1>Rapor Digital Madrasah</h1>
+    <p>Klik tombol di bawah ini untuk masuk ke aplikasi RDM.</p>
+    
+    <a class="btn" id="btn-rdm" href="#" rel="noopener noreferrer" referrerpolicy="no-referrer">
+      Menunggu Tautan Aktif...
+    </a>
+
+    <div class="url-box" id="target-url">Mengambil alamat server terbaru...</div>
+  </div>
+
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwUEO4llWwFBEikNNYUtGnqREWdrfhZJwww-sAqgKU2hbIuMEEv8KKJwuCnECCHFzwfYw/exec?mode=json";
+
+    fetch(GAS_URL)
+      .then(res => res.json())
+      .then(data => {
+        const btn = document.getElementById("btn-rdm");
+        const box = document.getElementById("target-url");
+        const badge = document.getElementById("status-badge");
+
+        if (data.ok && data.url) {
+          btn.href = data.url;
+          btn.textContent = "Buka Aplikasi RDM";
+          btn.classList.add("aktif");
+          box.textContent = data.url;
+          badge.textContent = "Server RDM Siap";
+        } else {
+          btn.textContent = "Server Belum Aktif";
+          box.textContent = "Tunnel lokal belum dinyalakan oleh operator.";
+          badge.textContent = "Offline";
+          badge.style.background = "#fee2e2";
+          badge.style.color = "#991b1b";
+        }
+      })
+      .catch(() => {
+        document.getElementById("btn-rdm").textContent = "Gagal Memuat Tautan";
+        document.getElementById("target-url").textContent = "Periksa koneksi internet Anda lalu muat ulang halaman.";
+      });
+  </script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+const PROP_KEY = "RDM_TUNNEL_URL";
+const UPDATE_TOKEN = "rdm2026";
+
+function doPost(e) {
+  try {
+    const rawBody = e && e.postData && e.postData.contents ? e.postData.contents : "";
+    const payload = rawBody ? JSON.parse(rawBody) : {};
+
+    if (!payload.token || payload.token !== UPDATE_TOKEN) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    const url = (payload.url || "").trim();
+    if (!url.startsWith("https://")) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: "Invalid URL" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    PropertiesService.getScriptProperties().setProperty(PROP_KEY, url);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, url: url }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  const savedUrl = PropertiesService.getScriptProperties().getProperty(PROP_KEY);
+
+  if (!savedUrl) {
+    const htmlNonaktif = HtmlService.createHtmlOutput(
+      "<h3>Layanan RDM Belum Aktif</h3><p>Tunnel lokal belum dinyalakan atau URL belum diperbarui.</p>"
+    );
+    return htmlNonaktif.setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
+
+  const safeUrl = savedUrl.replace(/"/g, "&quot;");
+  const jsSafeUrl = savedUrl.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="0;url=${safeUrl}">
+  <title>Mengalihkan ke RDM...</title>
+  <script>window.location.replace("${jsSafeUrl}");</script>
+</head>
+<body style="font-family:sans-serif;text-align:center;padding:40px;">
+  <p>Mengalihkan ke aplikasi RDM...</p>
+  <p><a href="${safeUrl}">Klik di sini jika tidak teralihkan otomatis</a></p>
+</body>
+</html>`;
+
+  return HtmlService.createHtmlOutput(html)
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
