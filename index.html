@@ -22,13 +22,16 @@
     }
     .card {
       background: #ffffff;
-      max-width: 440px;
+      max-width: 450px;
       width: 100%;
       border-radius: 14px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
       border-top: 5px solid #15803d;
       padding: 32px 24px;
       text-align: center;
+    }
+    .card.tutup {
+      border-top-color: #dc2626;
     }
     .badge {
       display: inline-block;
@@ -41,7 +44,7 @@
       margin-bottom: 14px;
     }
     h1 { font-size: 20px; margin-bottom: 10px; color: #0f172a; }
-    p { font-size: 14px; line-height: 1.6; color: #475569; margin-bottom: 24px; }
+    p { font-size: 14px; line-height: 1.6; color: #475569; margin-bottom: 20px; }
     .btn {
       display: block;
       width: 100%;
@@ -60,8 +63,20 @@
       pointer-events: auto;
     }
     .btn.aktif:hover { background: #15803d; }
-    .url-box {
+    .notice-box {
+      display: none;
       margin-top: 18px;
+      padding: 14px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #991b1b;
+      text-align: left;
+    }
+    .url-box {
+      margin-top: 14px;
       padding: 10px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -83,67 +98,136 @@
   </style>
 </head>
 <body>
-  <div class="card">
+  <div class="card" id="main-card">
     <div class="badge" id="status-badge">Memeriksa Server...</div>
     <h1>Rapor Digital Madrasah</h1>
-    <p>Klik tombol di bawah ini untuk masuk ke aplikasi RDM.</p>
-    
+    <p id="deskripsi">Sedang memeriksa ketersediaan server RDM...</p>
+
     <a class="btn" id="btn-rdm" href="#" rel="noopener noreferrer" referrerpolicy="no-referrer">
       Memuat Tautan Terbaru...
     </a>
 
+    <div class="notice-box" id="notice-box">
+      <strong>Server Sedang Ditutup</strong><br>
+      Akses RDM sedang dinonaktifkan atau layanan tunnel lokal sudah ditutup oleh operator. Jika Anda memerlukan akses pengisian nilai, silakan hubungi operator RDM terlebih dahulu.
+    </div>
+
     <div class="url-box" id="target-url">Menghubungkan ke server pusat...</div>
-    <button class="refresh-link" type="button" onclick="muatUrlTerbaru()">Segarkan Tautan</button>
+    <button class="refresh-link" type="button" onclick="muatUrlTerbaru()">Segarkan Status</button>
   </div>
 
   <script>
     const BASE_GAS_URL = "https://script.google.com/macros/s/AKfycbwUEO4llWwFBEikNNYUtGnqREWdrfhZJwww-sAqgKU2hbIuMEEv8KKJwuCnECCHFzwfYw/exec";
 
-    function muatUrlTerbaru() {
+    function tampilkanTutup(pesanDetail, labelUrl) {
+      const card = document.getElementById("main-card");
       const btn = document.getElementById("btn-rdm");
       const box = document.getElementById("target-url");
       const badge = document.getElementById("status-badge");
+      const desc = document.getElementById("deskripsi");
+      const notice = document.getElementById("notice-box");
 
+      card.classList.add("tutup");
+      btn.href = "#";
+      btn.classList.remove("aktif");
+      btn.textContent = "Server Sedang Ditutup";
+
+      desc.textContent = "Layanan RDM saat ini tidak dapat diakses.";
+      notice.innerHTML = "<strong>Server Sedang Ditutup</strong><br>" + pesanDetail;
+      notice.style.display = "block";
+      box.textContent = labelUrl || "Tidak ada server aktif";
+
+      badge.textContent = "Server Ditutup";
+      badge.style.background = "#fee2e2";
+      badge.style.color = "#991b1b";
+    }
+
+    function tampilkanAktif(url) {
+      const card = document.getElementById("main-card");
+      const btn = document.getElementById("btn-rdm");
+      const box = document.getElementById("target-url");
+      const badge = document.getElementById("status-badge");
+      const desc = document.getElementById("deskripsi");
+      const notice = document.getElementById("notice-box");
+
+      card.classList.remove("tutup");
+      notice.style.display = "none";
+      desc.textContent = "Klik tombol di bawah ini untuk masuk ke aplikasi RDM.";
+
+      btn.href = url;
+      btn.textContent = "Buka Aplikasi RDM";
+      btn.classList.add("aktif");
+      box.textContent = url;
+
+      badge.textContent = "Server RDM Siap";
+      badge.style.background = "#dcfce7";
+      badge.style.color = "#166534";
+    }
+
+    async function cekTunnelHidup(url) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      try {
+        await fetch(url + "?ping=" + Date.now(), {
+          mode: "no-cors",
+          cache: "no-store",
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        return true;
+      } catch (e) {
+        clearTimeout(timer);
+        return false;
+      }
+    }
+
+    async function muatUrlTerbaru() {
+      const btn = document.getElementById("btn-rdm");
+      const box = document.getElementById("target-url");
+      const badge = document.getElementById("status-badge");
+      const notice = document.getElementById("notice-box");
+
+      notice.style.display = "none";
       badge.textContent = "Memeriksa Server...";
       badge.style.background = "#fef3c7";
       badge.style.color = "#92400e";
       btn.classList.remove("aktif");
-      btn.textContent = "Memuat Tautan Terbaru...";
+      btn.textContent = "Memeriksa Status Server...";
+      box.textContent = "Menghubungkan ke server pusat...";
 
       const urlAntiCache = BASE_GAS_URL + "?mode=json&nocache=" + Date.now() + "_" + Math.random().toString(36).slice(2);
 
-      fetch(urlAntiCache, { cache: "no-store" })
-        .then(res => res.json())
-        .then(data => {
-          if (data.ok && data.url) {
-            btn.href = data.url;
-            btn.textContent = "Buka Aplikasi RDM";
-            btn.classList.add("aktif");
-            box.textContent = data.url;
-            badge.textContent = "Server RDM Siap";
-            badge.style.background = "#dcfce7";
-            badge.style.color = "#166534";
-          } else {
-            btn.textContent = "Server Belum Aktif";
-            box.textContent = "Tunnel lokal belum dinyalakan oleh operator.";
-            badge.textContent = "Offline";
-            badge.style.background = "#fee2e2";
-            badge.style.color = "#991b1b";
-          }
-        })
-        .catch(() => {
-          btn.textContent = "Gagal Memuat Tautan";
-          box.textContent = "Periksa koneksi internet Anda lalu klik Segarkan Tautan.";
-          badge.textContent = "Gangguan Koneksi";
-          badge.style.background = "#fee2e2";
-          badge.style.color = "#991b1b";
-        });
+      try {
+        const res = await fetch(urlAntiCache, { cache: "no-store" });
+        const data = await res.json();
+
+        if (!data.ok || !data.url) {
+          tampilkanTutup(
+            "Server RDM sedang ditutup oleh operator. Silakan hubungi operator jika Anda memerlukan akses pengisian nilai.",
+            "Tunnel tidak aktif"
+          );
+          return;
+        }
+
+        const hidup = await cekTunnelHidup(data.url);
+        if (hidup) {
+          tampilkanAktif(data.url);
+        } else {
+          tampilkanTutup(
+            "Tunnel RDM sudah ditutup atau sedang tidak aktif. Silakan hubungi operator untuk mengaktifkan kembali server.",
+            data.url
+          );
+        }
+      } catch (err) {
+        tampilkanTutup(
+          "Tidak dapat menghubungi layanan status atau server sedang ditutup. Silakan hubungi operator atau periksa koneksi internet Anda.",
+          "Koneksi terputus"
+        );
+      }
     }
 
-    // Otomatis jalan saat halaman pertama kali dibuka
     muatUrlTerbaru();
 
-    // Otomatis perbarui lagi jika tab dibuka kembali dari background (misal di HP)
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         muatUrlTerbaru();
