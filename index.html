@@ -204,10 +204,18 @@
         if (!data.ok || !data.url) {
           tampilkanTutup(
             "Server RDM sedang ditutup oleh operator. Silakan hubungi operator jika Anda memerlukan akses pengisian nilai.",
-            "Tunnel tidak aktif"
+            "Server sedang ditutup"
           );
           return;
         }
+
+        tampilkanAktif(data.url);
+      } catch (err) {
+        tampilkanTutup(
+          "Tidak dapat menghubungi layanan status atau server sedang ditutup. Silakan hubungi operator atau periksa koneksi internet Anda.",
+          "Koneksi terputus"
+        );
+      }
 
         const hidup = await cekTunnelHidup(data.url);
         if (hidup) {
