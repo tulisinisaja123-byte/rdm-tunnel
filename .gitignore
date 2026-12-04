@@ -1,6 +1,0 @@
-# Abaikan semua file terlebih dahulu
-*
-
-# Kecualikan file yang boleh masuk ke GitHub
-!.gitignore
-!index.html
