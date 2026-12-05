@@ -1,4 +1,4 @@
-// Build version: 20261205085537
+// Build version: 20261205092010
 self.addEventListener("install", () => self.skipWaiting());
 
 self.addEventListener("activate", (e) => {
