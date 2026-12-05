@@ -8,9 +8,9 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="theme-color" content="#15803d">
-  <link rel="icon" type="image/png" href="icon-192.png?v=20261205081416">
-  <link rel="apple-touch-icon" href="icon-192.png?v=20261205081416">
-  <link rel="manifest" href="manifest.json?v=20261205081416">
+  <link rel="icon" type="image/png" href="icon-192.png?v=20261205084043">
+  <link rel="apple-touch-icon" href="icon-192.png?v=20261205084043">
+  <link rel="manifest" href="manifest.json?v=20261205084043">
   <title>Portal RDM - MAS Muhammadiyah Cikaramas</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -146,7 +146,7 @@
 </head>
 <body>
   <div class="card" id="main-card">
-    <img class="school-logo" src="logo.png?v=20261205081416" alt="Logo MAS Muhammadiyah Cikaramas">
+    <img class="school-logo" src="logo.png?v=20261205084043" alt="Logo MAS Muhammadiyah Cikaramas">
     <div class="badge" id="status-badge">Memeriksa Server...</div>
     <h1>Rapor Digital Madrasah</h1>
     <div class="school-name">MAS Muhammadiyah Cikaramas</div>
@@ -158,7 +158,7 @@
 
     <div class="notice-box" id="notice-box">
       <strong>Server Sedang Ditutup</strong><br>
-      Akses RDM sedang dinonaktifkan atau layanan tunnel lokal sudah ditutup oleh operator. Jika Anda memerlukan akses pengisian nilai, silakan hubungi operator RDM terlebih dahulu.
+      Akses RDM sedang dinonaktifkan atau layanan tunnel lokal sudah ditutup oleh operator. Halaman ini akan otomatis masuk kembali ke RDM begitu server dibuka.
     </div>
 
     <div class="url-box" id="target-url">Menghubungkan ke server pusat...</div>
@@ -168,7 +168,7 @@
       <button class="install-link" id="btn-install" type="button" onclick="instalAplikasi()">Instal Aplikasi</button>
     </div>
 
-    <div class="footer-note">Status dipantau otomatis setiap 15 detik</div>
+    <div class="footer-note">Status dipantau otomatis setiap 5 detik</div>
   </div>
 
   <script>
@@ -180,7 +180,7 @@
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=20261205081416").then((reg) => {
+        navigator.serviceWorker.register("./sw.js?v=20261205084043").then((reg) => {
           reg.update().catch(() => {});
         }).catch(() => {});
       });
@@ -219,7 +219,7 @@
       btn.classList.remove("aktif");
       btn.textContent = "Server Sedang Ditutup";
 
-      desc.textContent = "Layanan RDM saat ini tidak dapat diakses.";
+      desc.textContent = "Layanan RDM saat ini sedang ditutup. Halaman akan otomatis masuk begitu server dibuka kembali.";
       notice.innerHTML = "<strong>Server Sedang Ditutup</strong><br>" + pesanDetail;
       notice.style.display = "block";
       box.textContent = labelUrl || "Server sedang ditutup";
@@ -289,22 +289,26 @@
 
         if (!data.ok || !data.url) {
           tampilkanTutup(
-            "Server RDM sedang ditutup oleh operator. Silakan hubungi operator jika Anda memerlukan akses pengisian nilai.",
+            "Server RDM sedang ditutup oleh operator. Biarkan halaman ini terbuka untuk masuk otomatis saat server dibuka kembali.",
             "Server sedang ditutup"
           );
           return;
         }
 
-        tampilkanAktif(data.url);
+        const portalSelf = window.location.origin + window.location.pathname;
+        const sep = data.url.indexOf("?") >= 0 ? "&" : "?";
+        const destUrl = data.url + sep + "rdm_portal=" + encodeURIComponent(portalSelf);
+
+        tampilkanAktif(destUrl);
         if (DIRECT_LOGIN) {
           badge.textContent = "Mengalihkan ke RDM...";
           document.getElementById("deskripsi").textContent = "Membuka halaman login RDM secara otomatis...";
-          window.location.replace(data.url);
+          window.location.href = destUrl;
         }
       } catch (err) {
         clearTimeout(timer);
         tampilkanTutup(
-          "Server RDM sedang ditutup atau gagal terhubung ke server status. Silakan hubungi operator atau klik Segarkan Status.",
+          "Server RDM sedang ditutup atau gagal terhubung ke server status. Halaman akan mencoba ulang otomatis.",
           "Server sedang ditutup"
         );
       } finally {
@@ -318,7 +322,7 @@
       if (document.visibilityState === "visible") {
         muatUrlTerbaru(true);
       }
-    }, 15000);
+    }, 5000);
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
