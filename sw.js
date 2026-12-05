@@ -1,20 +1,28 @@
-// Build version: 20261205092010
-self.addEventListener("install", () => self.skipWaiting());
+const CACHE_NAME = "rdm-portal-shell-v5";
+const SHELL_FILES = ["./", "./index.html", "./manifest.json", "./logo.png", "./icon-192.png", "./icon-512.png"];
 
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_FILES))
   );
+  self.skipWaiting();
 });
 
-self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET") return;
-  const url = new URL(e.request.url);
-  if (url.origin === self.location.origin) {
-    e.respondWith(fetch(e.request, { cache: "no-store" }));
-  } else {
-    e.respondWith(fetch(e.request));
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  const url = event.request.url;
+  if (url.includes("script.google.com") || url.includes("trycloudflare.com")) {
+    return;
   }
+  event.respondWith(
+    fetch(event.request).catch(() => caches.match(event.request))
+  );
 });
