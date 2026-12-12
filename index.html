@@ -269,6 +269,25 @@
       font-size: 0.82rem;
       color: #64748b;
     }
+    .empty-notice-box {
+      margin-top: 16px;
+      padding: 28px 20px;
+      border-radius: 12px;
+      border: 1px dashed #cbd5e1;
+      background: #f8fafc;
+      text-align: center;
+    }
+    .empty-notice-title {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+    .empty-notice-desc {
+      font-size: 0.82rem;
+      color: #64748b;
+      line-height: 1.5;
+    }
   </style>
 <script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
@@ -291,16 +310,16 @@
       </div>
     </div>
 
-    <section id="noticeSection" class="notice-section" aria-label="Pemberitahuan Pengiriman Nilai RDM" style="display:none;">
+    <section id="noticeSection" class="notice-section" aria-label="Pemberitahuan Pengiriman Nilai RDM">
       <div class="notice-header">
         <div>
           <h2>Pemberitahuan Pengiriman Nilai RDM</h2>
           <div class="notice-sub">
             <span id="noticePeriode">MAS Muhammadiyah Cikaramas</span>
-            <span class="update-pill" id="noticeUpdate">Waktu Update: -</span>
+            <span class="update-pill" id="noticeUpdate">Waktu Update: Belum ada pembaruan</span>
           </div>
         </div>
-        <div class="filter-row">
+        <div id="filterRow" class="filter-row" style="display:none;">
           <select id="selKelas" class="filter-select" aria-label="Filter Kelas">
             <option value="all">Semua Kelas</option>
           </select>
@@ -310,7 +329,12 @@
 
       <div id="cacheNote" class="cache-note"></div>
 
-      <div class="notice-grid">
+      <div id="noticeEmptyBox" class="empty-notice-box">
+        <div class="empty-notice-title">Pemberitahuan status pengiriman nilai akan tampil di sini.</div>
+        <div class="empty-notice-desc">Belum ada pembaruan data dari Proktor/Operator. Silakan dipantau secara berkala atau hubungi operator madrasah.</div>
+      </div>
+
+      <div id="noticeGrid" class="notice-grid" style="display:none;">
         <div class="notice-col">
           <div class="col-head done">
             <h3>Sudah Kirim Nilai</h3>
@@ -385,6 +409,9 @@
       if (!data || !data.ok) return;
       currentRecap = data;
       document.getElementById("noticeSection").style.display = "block";
+      document.getElementById("noticeEmptyBox").style.display = "none";
+      document.getElementById("filterRow").style.display = "flex";
+      document.getElementById("noticeGrid").style.display = "grid";
 
       const periodeText = (data.madrasah || "MAS Muhammadiyah Cikaramas") +
         (data.ta && data.ta !== "-" ? " (" + data.ta + " · Semester " + (data.sem || "-") + ")" : "");
@@ -549,6 +576,11 @@
         const res = await fetch(GAS_WEB_APP_URL + "?t=" + Date.now(), { cache: "no-store" });
         const data = await res.json();
 
+        if (data.recap && data.recap.ok) {
+          try { localStorage.setItem(RECAP_CACHE_KEY, JSON.stringify(data.recap)); } catch (e) {}
+          applyNoticeData(data.recap, !(data.ok && data.url));
+        }
+
         if (data.ok && data.url) {
           activeTunnelBase = data.url;
           const destUrl = buildPortalDestino(data.url);
@@ -589,6 +621,13 @@
           btn.href = "#";
           btn.className = "btn btn-disabled";
           btn.textContent = "Server Belum Dibuka";
+
+          if (currentRecap && currentRecap.ok) {
+            const updateText = currentRecap.fetchedAtDisplay || currentRecap.fetchedAt || "-";
+            const cacheNote = document.getElementById("cacheNote");
+            cacheNote.textContent = "Server RDM sedang ditutup. Menampilkan pemberitahuan terakhir per " + updateText + ".";
+            cacheNote.className = "cache-note visible";
+          }
         }
         waktu.textContent = "Terakhir dicek: " + new Date().toLocaleTimeString("id-ID");
       } catch (err) {
